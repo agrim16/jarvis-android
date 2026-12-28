@@ -66,6 +66,7 @@ class AssistantService : Service(), RecognitionListener {
     override fun onReadyForSpeech(params: Bundle?) {
         updateNotification(if (waitingForCommand) "JARVIS active — speak now" else "Listening for Hey Jarvis")
     }
+    override fun onEvent(eventType: Int, params: Bundle?) {}
     override fun onBeginningOfSpeech() {}
     override fun onRmsChanged(rmsdB: Float) {}
     override fun onBufferReceived(buffer: ByteArray?) {}
