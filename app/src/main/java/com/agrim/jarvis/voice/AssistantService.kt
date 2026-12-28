@@ -26,6 +26,7 @@ class AssistantService : Service(), RecognitionListener {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().putBoolean("voice_active", true).apply()
         startForeground(NOTIFICATION_ID, buildNotification("Waiting for Hey Jarvis"))
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             updateNotification("Speech recognition unavailable")
@@ -173,6 +174,7 @@ class AssistantService : Service(), RecognitionListener {
         recognizer?.cancel()
         recognizer?.destroy()
         recognizer = null
+        getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().putBoolean("voice_active", false).apply()
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
