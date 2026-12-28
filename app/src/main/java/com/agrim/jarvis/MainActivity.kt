@@ -208,6 +208,13 @@ class MainActivity : ComponentActivity() {
 
                 if (settingsOpen) SettingsDialog(
                     onDismiss = { settingsOpen = false },
+                    onEnableOverlay = {
+                        val overlayIntent = Intent(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + packageName)
+                        )
+                        startActivity(overlayIntent)
+                    },
                     onSave = { endpoint, model, key, voice ->
                         getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit()
                             .putString("ai_endpoint", endpoint.trim())
@@ -392,6 +399,7 @@ private fun MessageBubble(message: ChatMessage, cyan: Color) {
 @Composable
 private fun SettingsDialog(
     onDismiss: () -> Unit,
+    onEnableOverlay: () -> Unit,
     onSave: (String, String, String, Boolean) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -413,6 +421,8 @@ private fun SettingsDialog(
                     Text("Speak replies aloud", modifier = Modifier.weight(1f))
                     Switch(checked = voice, onCheckedChange = { voice = it })
                 }
+                Text("Floating wake panel: ${if (android.provider.Settings.canDrawOverlays(context)) "enabled" else "not enabled"}", color = Color(0xFF9CB3C9), fontSize = 11.sp)
+                OutlinedButton(onClick = onEnableOverlay, modifier = Modifier.fillMaxWidth()) { Text("Enable floating wake panel") }
                 Text("The API key is encrypted using Android Keystore. Provider usage may incur charges; check its pricing before enabling it.", color = Color(0xFF829BB2), fontSize = 10.sp)
             }
         },
