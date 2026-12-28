@@ -12,6 +12,17 @@ object CommandEngine {
         val text = raw.trim()
         if (text.isEmpty()) return CommandResult("I’m listening", "Say a command after the wake phrase.")
 
+        val lowerText = text.lowercase()
+        val asksWhatsApp = lowerText.contains("whatsapp") &&
+            (lowerText.startsWith("read ") || lowerText.startsWith("show ") ||
+             lowerText.startsWith("check ") || lowerText.startsWith("what did ") ||
+             lowerText.startsWith("what has ") || lowerText.startsWith("any new "))
+        if (asksWhatsApp) {
+            val sender = Regex("(?i)^what\\s+(?:did|has)\\s+(.+?)\\s+(?:message|text)\\s+me\\s+on\\s+whatsapp\\??$")
+                .find(text)?.groupValues?.get(1)?.trim()
+            return CommandResult("WhatsApp inbox", WhatsAppInbox.read(context, sender))
+        }
+
         val chainSeparator = Regex("(?i),?\\s+(?:and then|then|after that)\\s+|,\\s*(?=(?:do|calculate|compute|what is|open|launch|start|set|create|take a note|search|google|navigate)\\b)|\\s+and\\s+(?=(?:do|calculate|compute|what is|open|launch|start|set|create|take a note|search|google|navigate)\\b)")
         val actions = text.split(chainSeparator).map { it.trim() }.filter { it.isNotBlank() }
         if (actions.size > 1) {
