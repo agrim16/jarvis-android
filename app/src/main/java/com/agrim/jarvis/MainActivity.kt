@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.media.AudioAttributes
 import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.os.Build
@@ -102,7 +103,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (ttsReady) tts?.language = Locale.getDefault()
+            if (ttsReady) {
+                val engine = tts
+                engine?.setSpeechRate(0.94f)
+                engine?.setPitch(1.0f)
+                engine?.setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build())
+                val preferred = Locale("en", "IN")
+                val available = engine?.isLanguageAvailable(preferred) ?: TextToSpeech.LANG_NOT_SUPPORTED
+                engine?.language = if (available >= TextToSpeech.LANG_AVAILABLE) preferred else Locale.US
+            }
         }
         wakeTextState.value = intent.getStringExtra(AssistantService.EXTRA_WAKE_TEXT).orEmpty()
         activeState.value = getSharedPreferences("jarvis_state", MODE_PRIVATE).getBoolean("voice_active", false)
@@ -208,6 +220,9 @@ class MainActivity : ComponentActivity() {
 
                 if (settingsOpen) SettingsDialog(
                     onDismiss = { settingsOpen = false },
+                    onEnableNotifications = {
+                        try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { }
+                    },
                     onEnableOverlay = {
                         val overlayIntent = Intent(
                             android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -400,12 +415,13 @@ private fun MessageBubble(message: ChatMessage, cyan: Color) {
 private fun SettingsDialog(
     onDismiss: () -> Unit,
     onEnableOverlay: () -> Unit,
+    onEnableNotifications: () -> Unit,
     onSave: (String, String, String, Boolean) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("jarvis_settings", Context.MODE_PRIVATE) }
     var endpoint by remember { mutableStateOf(prefs.getString("ai_endpoint", "https://openrouter.ai/api/v1") ?: "") }
-    var model by remember { mutableStateOf(prefs.getString("ai_model", "") ?: "") }
+    var model by remember { mutableStateOf(prefs.getString("ai_model", "openrouter/free") ?: "openrouter/free") }
     var key by remember { mutableStateOf(SecureStore.get(context, "api_key")) }
     var voice by remember { mutableStateOf(prefs.getBoolean("voice_reply", true)) }
     AlertDialog(
@@ -413,7 +429,7 @@ private fun SettingsDialog(
         title = { Text("JARVIS settings") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Optional AI provider (OpenAI-compatible)", color = Color(0xFF9CB3C9), fontSize = 12.sp)
+                Text("OpenRouter free model default: openrouter/free. Add your API key below.", color = Color(0xFF9CB3C9), fontSize = 12.sp)
                 OutlinedTextField(endpoint, { endpoint = it }, label = { Text("API base URL") }, singleLine = true)
                 OutlinedTextField(model, { model = it }, label = { Text("Model ID") }, singleLine = true)
                 OutlinedTextField(key, { key = it }, label = { Text("API key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
@@ -423,6 +439,8 @@ private fun SettingsDialog(
                 }
                 Text("Floating wake panel: ${if (android.provider.Settings.canDrawOverlays(context)) "enabled" else "not enabled"}", color = Color(0xFF9CB3C9), fontSize = 11.sp)
                 OutlinedButton(onClick = onEnableOverlay, modifier = Modifier.fillMaxWidth()) { Text("Enable floating wake panel") }
+                OutlinedButton(onClick = onEnableNotifications, modifier = Modifier.fillMaxWidth()) { Text("Enable WhatsApp message access") }
+                Text("WhatsApp access reads notification previews delivered after you enable it; it cannot fetch old chat history.", color = Color(0xFF829BB2), fontSize = 10.sp)
                 Text("The API key is encrypted using Android Keystore. Provider usage may incur charges; check its pricing before enabling it.", color = Color(0xFF829BB2), fontSize = 10.sp)
             }
         },
