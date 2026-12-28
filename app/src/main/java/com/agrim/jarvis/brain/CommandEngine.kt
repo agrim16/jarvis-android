@@ -67,7 +67,7 @@ object CommandEngine {
             val value = note.groupValues[1].trim()
             val prefs = context.getSharedPreferences("jarvis_notes", Context.MODE_PRIVATE)
             val old = prefs.getString("items", "").orEmpty()
-            val updated = (old.lines().filter { it.isNotBlank() } + value).takeLast(100).joinToString("\\n")
+            val updated = (old.lines().filter { it.isNotBlank() } + value).takeLast(100).joinToString("\n")
             prefs.edit().putString("items", updated).apply()
             return CommandResult("Note saved", value)
         }
