@@ -18,6 +18,10 @@ class AssistantService : Service(), RecognitionListener {
     private var listening = false
     private var waitingForCommand = false
     private val handler by lazy { Handler(mainLooper) }
+    private val conversationTimeout = Runnable {
+        waitingForCommand = false
+        updateNotification("Command received — waiting for Hey Jarvis")
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -92,8 +96,9 @@ class AssistantService : Service(), RecognitionListener {
                 }
             } else if (waitingForCommand) {
                 sendCommand(heard)
-                waitingForCommand = false
-                updateNotification("Command received — waiting for Hey Jarvis")
+                handler.removeCallbacks(conversationTimeout)
+                handler.postDelayed(conversationTimeout, 15_000)
+                updateNotification("Ready for a follow-up command")
             }
         }
         handler.postDelayed({ listenAgain() }, 550)
