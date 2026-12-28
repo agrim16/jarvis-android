@@ -164,6 +164,24 @@ object CommandEngine {
             return launchIntent(context, intent, "Opening Settings", "Android Settings opened.")
         }
 
+        val settingsIntent = when {
+            text.contains("wifi") || text.contains("wi-fi") -> android.provider.Settings.ACTION_WIFI_SETTINGS
+            text.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+            text.contains("display") -> android.provider.Settings.ACTION_DISPLAY_SETTINGS
+            text.contains("sound") || text.contains("volume") -> android.provider.Settings.ACTION_SOUND_SETTINGS
+            text.contains("battery") -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
+            else -> null
+        }
+        if (settingsIntent != null && (text.startsWith("open ") || text.startsWith("show "))) {
+            val intent = Intent(settingsIntent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return launchIntent(context, intent, "Opening Android settings", "Opened the relevant system settings page.")
+        }
+        if (text.equals("open jarvis settings", true) || text.equals("open app settings", true)) {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return launchIntent(context, intent, "Opening JARVIS app settings", "Android app settings opened.")
+        }
+
         return CommandResult("I heard you", "“$text” — this command is not supported yet. Try “open calculator” or “what is 5 plus 5”.", false)
     }
 
