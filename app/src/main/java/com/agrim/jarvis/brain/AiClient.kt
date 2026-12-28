@@ -10,7 +10,7 @@ object AiClient {
     fun reply(context: Context, prompt: String): String {
         val prefs = context.getSharedPreferences("jarvis_settings", Context.MODE_PRIVATE)
         val endpoint = prefs.getString("ai_endpoint", "https://openrouter.ai/api/v1")!!.trim().trimEnd('/')
-        val model = prefs.getString("ai_model", "")!!.trim()
+        val model = prefs.getString("ai_model", "openrouter/free")!!.trim().ifBlank { "openrouter/free" }
         val apiKey = SecureStore.get(context, "api_key")
         if (apiKey.isBlank() || model.isBlank()) return "I can handle device commands locally. To enable AI conversations, add an OpenAI-compatible API endpoint, model and API key in Settings."
 
