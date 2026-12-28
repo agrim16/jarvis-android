@@ -6,6 +6,14 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
+import android.graphics.PixelFormat
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.TextView
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -17,6 +25,7 @@ class AssistantService : Service(), RecognitionListener {
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var waitingForCommand = false
+    private var wakeOverlay: View? = null
     private val handler by lazy { Handler(mainLooper) }
     private val conversationTimeout = Runnable {
         waitingForCommand = false
@@ -133,6 +142,7 @@ class AssistantService : Service(), RecognitionListener {
             putExtra(EXTRA_WAKE_TEXT, heard)
         }
         try { startActivity(launch) } catch (_: Exception) { }
+        showWakeOverlay("Wake phrase detected. Tap to open JARVIS.")
         val tap = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
@@ -144,9 +154,64 @@ class AssistantService : Service(), RecognitionListener {
     }
 
     private fun sendCommand(command: String) {
+        updateWakeOverlay("JARVIS heard: $command")
         getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().putString("pending_command", command).apply()
         sendBroadcast(Intent(ACTION_COMMAND).setPackage(packageName).putExtra(EXTRA_COMMAND, command))
     }
+
+    private fun showWakeOverlay(message: String) {
+        if (Build.VERSION.SDK_INT < 26 || !Settings.canDrawOverlays(this)) return
+        val manager = getSystemService(WINDOW_SERVICE) as WindowManager
+        removeWakeOverlay()
+        val card = TextView(this).apply {
+            text = "J.A.R.V.I.S  •  ACTIVE\\n$message\\nTap to open assistant"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(8, 27, 46))
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(66, 217, 255))
+            }
+            elevation = dp(8).toFloat()
+            setOnClickListener {
+                removeWakeOverlay()
+                val open = Intent(this@AssistantService, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                try { startActivity(open) } catch (_: Exception) { }
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = dp(48)
+        }
+        try {
+            manager.addView(card, params)
+            wakeOverlay = card
+            handler.postDelayed({ removeWakeOverlay() }, 20_000)
+        } catch (_: Exception) {
+            wakeOverlay = null
+        }
+    }
+
+    private fun updateWakeOverlay(message: String) {
+        (wakeOverlay as? TextView)?.text = "J.A.R.V.I.S  •  ACTIVE\\n$message\\nTap to open assistant"
+    }
+
+    private fun removeWakeOverlay() {
+        val view = wakeOverlay ?: return
+        try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view) } catch (_: Exception) { }
+        wakeOverlay = null
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun buildNotification(message: String) =
         NotificationCompat.Builder(this, CHANNEL_ID)
@@ -172,6 +237,7 @@ class AssistantService : Service(), RecognitionListener {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         recognizer?.cancel()
+        removeWakeOverlay()
         recognizer?.destroy()
         recognizer = null
         getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().putBoolean("voice_active", false).apply()
