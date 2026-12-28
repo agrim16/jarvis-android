@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         putExtra("sms_body", body)
                     }
                     startActivity(sms)
+                    getSharedPreferences("jarvis_pending", MODE_PRIVATE).edit().clear().apply()
                 }
             }
         }
@@ -156,7 +157,10 @@ class MainActivity : ComponentActivity() {
                         override fun onReceive(context: Context?, intent: Intent?) {
                             val spoken = intent?.getStringExtra(AssistantService.EXTRA_COMMAND).orEmpty()
                             wakeText = spoken
-                            if (intent?.action == AssistantService.ACTION_COMMAND) handleInput(spoken)
+                            if (intent?.action == AssistantService.ACTION_COMMAND) {
+                                handleInput(spoken)
+                                getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().remove("pending_command").apply()
+                            }
                         }
                     }
                     val filter = IntentFilter().apply {
