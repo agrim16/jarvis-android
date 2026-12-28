@@ -79,6 +79,9 @@ class AssistantService : Service(), RecognitionListener {
             bringUpAssistant(heard)
             updateNotification("Wake phrase detected — say your command")
         }
+        if (waitingForCommand && heard.isNotBlank()) {
+            sendBroadcast(Intent(ACTION_PARTIAL).setPackage(packageName).putExtra(EXTRA_COMMAND, heard))
+        }
     }
 
     override fun onResults(results: Bundle?) {
@@ -170,6 +173,7 @@ class AssistantService : Service(), RecognitionListener {
     companion object {
         const val ACTION_STOP = "com.agrim.jarvis.STOP"
         const val ACTION_COMMAND = "com.agrim.jarvis.COMMAND"
+        const val ACTION_PARTIAL = "com.agrim.jarvis.PARTIAL"
         const val EXTRA_COMMAND = "command"
         const val EXTRA_WAKE_TEXT = "wake_text"
         private const val CHANNEL_ID = "jarvis_voice"
