@@ -87,6 +87,49 @@ object CommandEngine {
             return launchIntent(context, intent, "Alarm ready", "Review and save the alarm in your Clock app.")
         }
 
+        if (text.equals("show notes", true) || text.equals("read my notes", true)) {
+            val notes = context.getSharedPreferences("jarvis_notes", Context.MODE_PRIVATE).getString("items", "").orEmpty()
+            return CommandResult("Your notes", notes.ifBlank { "You haven't saved any notes yet." })
+        }
+        if (text.equals("clear notes", true) || text.equals("delete all notes", true)) {
+            context.getSharedPreferences("jarvis_notes", Context.MODE_PRIVATE).edit().remove("items").apply()
+            return CommandResult("Notes cleared", "Your locally saved notes have been cleared.")
+        }
+
+        val timer = Regex("(?i)^(?:set )?timer(?: for)? (\\d+)\\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)$").find(text)
+        if (timer != null) {
+            val amount = timer.groupValues[1].toIntOrNull() ?: 0
+            val unit = timer.groupValues[2].lowercase()
+            val seconds = when {
+                unit.startsWith("hour") || unit.startsWith("hr") -> amount * 3600
+                unit.startsWith("min") -> amount * 60
+                else -> amount
+            }
+            if (seconds <= 0 || seconds > 86400) return CommandResult("Invalid timer", "Choose a duration between 1 second and 24 hours.", false)
+            val intent = Intent(android.provider.AlarmClock.ACTION_SET_TIMER).apply {
+                putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
+                putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            return launchIntent(context, intent, "Timer ready", "Review and start the $amount ${timer.groupValues[2]} timer in Clock.")
+        }
+
+        val navigation = Regex("(?i)^(?:navigate to|directions to|map)\\s+(.+)$").find(text)
+        if (navigation != null) {
+            val destination = navigation.groupValues[1].trim()
+            val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(destination))
+            return launchIntent(context, Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "Opening directions", destination)
+        }
+
+        if (text.equals("what time is it", true) || text.equals("tell me the time", true)) {
+            val now = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date())
+            return CommandResult("Current time", now)
+        }
+        if (text.equals("what is the date", true) || text.equals("what's the date", true) || text.equals("tell me the date", true)) {
+            val today = java.text.SimpleDateFormat("EEEE, d MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date())
+            return CommandResult("Today's date", today)
+        }
+
         val search = Regex("(?i)^(?:search(?: the web)? for|google)\\s+(.+)$").find(text)
         if (search != null) {
             val uri = Uri.parse("https://www.google.com/search?q=" + Uri.encode(search.groupValues[1]))
