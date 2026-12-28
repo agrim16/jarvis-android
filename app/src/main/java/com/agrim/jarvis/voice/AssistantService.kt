@@ -80,11 +80,12 @@ class AssistantService : Service(), RecognitionListener {
         listening = false
         val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
         if (heard.isNotBlank()) {
-            if (!waitingForCommand && wakeDetected(heard)) {
-                val remainder = heard.replace(Regex("(?i).*?hey\\s+jarvis[,. ]*"), "").trim()
+            if (wakeDetected(heard)) {
+                val remainder = heard.replace(Regex("(?i).*?\\b(?:hey\\s+)?jarvis\\b[,. ]*"), "").trim()
                 bringUpAssistant(heard)
                 if (remainder.isNotBlank()) {
                     sendCommand(remainder)
+                    waitingForCommand = false
                 } else {
                     waitingForCommand = true
                     updateNotification("JARVIS active — say your command")
