@@ -78,15 +78,27 @@ class MainActivity : ComponentActivity() {
                 val body = pending.getString("body", "").orEmpty()
                 val action = pending.getString("action", "message")
                 if (!number.isNullOrBlank()) {
-                    val next = if (action == "call") {
-                        Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
-                    } else {
-                        Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
+                    val next = when (action) {
+                        "call" -> Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+                        "whatsapp" -> {
+                            val digits = number.filter { it.isDigit() }
+                            val link = Uri.parse("https://wa.me/$digits?text=" + Uri.encode(body))
+                            Intent(Intent.ACTION_VIEW, link)
+                        }
+                        else -> Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
                             putExtra("sms_body", body)
                         }
                     }
-                    startActivity(next)
-                    pending.edit().clear().apply()
+                    try {
+                        startActivity(next)
+                        pending.edit().clear().apply()
+                    } catch (_: Exception) {
+                        if (action == "whatsapp") {
+                            android.widget.Toast.makeText(this, "Couldn't open WhatsApp for this contact. Check that WhatsApp is installed and the contact has a valid number.", android.widget.Toast.LENGTH_LONG).show()
+                        } else {
+                            android.widget.Toast.makeText(this, "Couldn't open the selected contact action.", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
             }
         }
