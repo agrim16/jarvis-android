@@ -62,8 +62,69 @@ object CommandEngine {
                 CommandResult("Couldn’t open messages", "No compatible messaging app was found.", false)
             }
         }
+        val note = Regex("(?i)^(?:take a note|note|remember this)\\s*[:,-]?\\s*(.+)$").find(text)
+        if (note != null) {
+            val value = note.groupValues[1].trim()
+            val prefs = context.getSharedPreferences("jarvis_notes", Context.MODE_PRIVATE)
+            val old = prefs.getString("items", "").orEmpty()
+            val updated = (old.lines().filter { it.isNotBlank() } + value).takeLast(100).joinToString("\\n")
+            prefs.edit().putString("items", updated).apply()
+            return CommandResult("Note saved", value)
+        }
+
+        val alarm = Regex("(?i)^(?:set|create)\\s+(?:an?\\s+)?alarm(?:\\s+for)?\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?$").find(text)
+        if (alarm != null) {
+            var hour = alarm.groupValues[1].toInt()
+            val minute = alarm.groupValues[2].ifBlank { "0" }.toInt()
+            when (alarm.groupValues[3].lowercase()) { "pm" -> if (hour < 12) hour += 12; "am" -> if (hour == 12) hour = 0 }
+            if (hour !in 0..23 || minute !in 0..59) return CommandResult("Invalid alarm time", "Please say a valid time.", false)
+            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
+                putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+                putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+                putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            return launchIntent(context, intent, "Alarm ready", "Review and save the alarm in your Clock app.")
+        }
+
+        val search = Regex("(?i)^(?:search(?: the web)? for|google)\\s+(.+)$").find(text)
+        if (search != null) {
+            val uri = Uri.parse("https://www.google.com/search?q=" + Uri.encode(search.groupValues[1]))
+            return launchIntent(context, Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "Searching the web", search.groupValues[1])
+        }
+
+        val website = Regex("(?i)^(?:go to|open website)\\s+([a-z0-9.-]+\\.[a-z]{2,})(?:/.*)?$").find(text)
+        if (website != null) {
+            val address = "https://" + website.groupValues[1]
+            return launchIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "Opening website", address)
+        }
+
+        val dial = Regex("(?i)^(?:call|dial)\\s+(.+)$").find(text)
+        if (dial != null) {
+            val intent = Intent(Intent.ACTION_DIAL).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            return launchIntent(context, intent, "Phone ready", "Choose ${dial.groupValues[1]} in your dialler. No call has been placed.")
+        }
+
+        if (text.equals("open camera", true) || text.equals("launch camera", true)) {
+            val intent = Intent("android.media.action.IMAGE_CAPTURE").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return launchIntent(context, intent, "Opening camera", "Camera launch requested.")
+        }
+
+        if (text.equals("open settings", true) || text.equals("phone settings", true)) {
+            val intent = Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return launchIntent(context, intent, "Opening Settings", "Android Settings opened.")
+        }
+
         return CommandResult("I heard you", "“$text” — this command is not supported yet. Try “open calculator” or “what is 5 plus 5”.", false)
     }
+
+    private fun launchIntent(context: Context, intent: Intent, title: String, detail: String): CommandResult =
+        try {
+            context.startActivity(intent)
+            CommandResult(title, detail)
+        } catch (_: Exception) {
+            CommandResult("Couldn't perform that action", "No compatible Android app or activity was found.", false)
+        }
 
     private fun evaluate(source: String): Double? {
         val normalized = source.lowercase()
