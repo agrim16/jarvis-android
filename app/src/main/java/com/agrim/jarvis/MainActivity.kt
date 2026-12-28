@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
+import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -64,6 +66,24 @@ class MainActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
+    private val contactPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val selected = result.data?.data
+            if (selected != null) {
+                val number = contentResolver.query(selected, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+                val body = getSharedPreferences("jarvis_pending", MODE_PRIVATE).getString("body", "").orEmpty()
+                if (!number.isNullOrBlank()) {
+                    val sms = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
+                        putExtra("sms_body", body)
+                    }
+                    startActivity(sms)
+                }
+            }
+        }
+    }
+
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (grants[Manifest.permission.RECORD_AUDIO] == true) {
             startAssistantService()
@@ -103,7 +123,13 @@ class MainActivity : ComponentActivity() {
                         messages.add(userMessage)
                         ConversationStore.append(this@MainActivity, userMessage)
                         val local = CommandEngine.execute(this@MainActivity, prompt)
-                        if (local.title == "I heard you") {
+                        if (local.title == "Choose contact") {
+                            contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                            val reply = ChatMessage("assistant", "${local.title}. ${local.detail}")
+                            messages.add(reply)
+                            ConversationStore.append(this@MainActivity, reply)
+                            speak(reply.content)
+                        } else if (local.title == "I heard you") {
                             val placeholder = ChatMessage("assistant", "Thinking…")
                             val placeholderIndex = messages.size
                             messages.add(placeholder)
