@@ -27,15 +27,20 @@ object AiClient {
         return try {
             connection = (URL("$endpoint/chat/completions").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 15_000
-                readTimeout = 35_000
+                connectTimeout = 10_000
+                readTimeout = 25_000
                 doOutput = true
                 setRequestProperty("Authorization", "Bearer $apiKey")
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("HTTP-Referer", "https://github.com/agrim16/jarvis-android")
                 setRequestProperty("X-Title", "JARVIS Android")
             }
-            val body = JSONObject().put("model", model).put("messages", messages).put("temperature", 0.6)
+            val body = JSONObject()
+                .put("model", model)
+                .put("messages", messages)
+                .put("temperature", 0.35)
+                .put("max_tokens", 450)
+                .put("stream", false)
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
