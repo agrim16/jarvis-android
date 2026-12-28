@@ -12,6 +12,17 @@ object CommandEngine {
         val text = raw.trim()
         if (text.isEmpty()) return CommandResult("I’m listening", "Say a command after the wake phrase.")
 
+        val chainSeparator = Regex("(?i),?\\s+(?:and then|then|after that)\\s+|,\\s*(?=(?:do|calculate|compute|what is|open|launch|start|set|create|take a note|search|google|navigate)\\b)|\\s+and\\s+(?=(?:do|calculate|compute|what is|open|launch|start|set|create|take a note|search|google|navigate)\\b)")
+        val actions = text.split(chainSeparator).map { it.trim() }.filter { it.isNotBlank() }
+        if (actions.size > 1) {
+            val results = actions.map { execute(context, it) }
+            return CommandResult(
+                "Completed ${results.size} actions",
+                results.joinToString("\n") { "${it.title}: ${it.detail}" },
+                results.all { it.success }
+            )
+        }
+
         var mathText = text.lowercase()
             .replace(Regex("^(what is|calculate|solve|do)\\s+"), "")
             .replace("×", "*").replace("÷", "/")
