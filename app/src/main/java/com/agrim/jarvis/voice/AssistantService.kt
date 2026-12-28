@@ -41,11 +41,10 @@ class AssistantService : Service(), RecognitionListener {
             updateNotification("Speech recognition unavailable")
             return
         }
-        recognizer = if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-        } else {
-            SpeechRecognizer.createSpeechRecognizer(this)
-        }.also { it.setRecognitionListener(this) }
+        // Use Android's configured recognizer; forcing offline mode can reduce accuracy.
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
+            it.setRecognitionListener(this)
+        }
         listenAgain()
     }
 
@@ -91,11 +90,7 @@ class AssistantService : Service(), RecognitionListener {
 
     override fun onPartialResults(partialResults: Bundle?) {
         val heard = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-        if (!waitingForCommand && wakeDetected(heard)) {
-            waitingForCommand = true
-            bringUpAssistant(heard)
-            updateNotification("Wake phrase detected — say your command")
-        }
+        // Partial hypotheses are unstable: activate only from final recognition results.
         if (waitingForCommand && heard.isNotBlank()) {
             sendBroadcast(Intent(ACTION_PARTIAL).setPackage(packageName).putExtra(EXTRA_COMMAND, heard))
         }
@@ -130,7 +125,8 @@ class AssistantService : Service(), RecognitionListener {
 
     override fun onError(error: Int) {
         listening = false
-        handler.postDelayed({ listenAgain() }, 850)
+        val retryDelay = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1_500L else 650L
+        handler.postDelayed({ listenAgain() }, retryDelay)
     }
 
     private fun wakeDetected(text: String) =
