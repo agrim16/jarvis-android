@@ -2,6 +2,7 @@ package com.agrim.jarvis.whatsapp
 
 import android.app.Notification
 import android.content.Context
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -12,9 +13,19 @@ class WhatsAppNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != "com.whatsapp" && sbn.packageName != "com.whatsapp.w4b") return
         val extras = sbn.notification.extras ?: return
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
+        val title = (extras.getCharSequence(Notification.EXTRA_TITLE)
+            ?: extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))?.toString()?.trim().orEmpty()
+        // MessagingStyle notifications carry individual messages; use them when available
+        // instead of storing only a generic "new messages" summary.
+        val bundledMessages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+            ?.mapNotNull { parcel ->
+                val message = parcel as? Bundle ?: return@mapNotNull null
+                message.getCharSequence("text")?.toString()?.trim()?.takeIf { it.isNotBlank() }
+            }?.takeLast(3).orEmpty()
+        val body = bundledMessages.joinToString("\\n").ifBlank {
+            (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
+        }
         if (body.isBlank() || body.equals("Checking for new messages", true)) return
         val entry = JSONObject().put("sender", title.ifBlank { "WhatsApp" })
             .put("text", body).put("time", sbn.postTime)
