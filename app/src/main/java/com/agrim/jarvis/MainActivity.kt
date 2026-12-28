@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                             val spoken = intent?.getStringExtra(AssistantService.EXTRA_COMMAND).orEmpty()
                             transcript = spoken
                             result = CommandEngine.execute(this@MainActivity, spoken)
-                            getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().remove("pending_command").apply()
+                            this@MainActivity.getSharedPreferences("jarvis_state", Context.MODE_PRIVATE).edit().remove("pending_command").apply()
                         }
                     }
                     val filter = IntentFilter(AssistantService.ACTION_COMMAND)
