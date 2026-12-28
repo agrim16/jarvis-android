@@ -14,7 +14,7 @@ object AiClient {
         val apiKey = SecureStore.get(context, "api_key")
         if (apiKey.isBlank() || model.isBlank()) return "I can handle device commands locally. To enable AI conversations, add an OpenAI-compatible API endpoint, model and API key in Settings."
 
-        val history = ConversationStore.load(context).takeLast(12)
+        val history = ConversationStore.load(context).dropLastWhile { it.role == "user" && it.content == prompt }.takeLast(12)
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content",
             "You are JARVIS, a concise, helpful Android personal assistant. Be clear and practical. " +
