@@ -73,13 +73,19 @@ class MainActivity : ComponentActivity() {
                 val number = contentResolver.query(selected, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) cursor.getString(0) else null
                 }
-                val body = getSharedPreferences("jarvis_pending", MODE_PRIVATE).getString("body", "").orEmpty()
+                val pending = getSharedPreferences("jarvis_pending", MODE_PRIVATE)
+                val body = pending.getString("body", "").orEmpty()
+                val action = pending.getString("action", "message")
                 if (!number.isNullOrBlank()) {
-                    val sms = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
-                        putExtra("sms_body", body)
+                    val next = if (action == "call") {
+                        Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+                    } else {
+                        Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
+                            putExtra("sms_body", body)
+                        }
                     }
-                    startActivity(sms)
-                    getSharedPreferences("jarvis_pending", MODE_PRIVATE).edit().clear().apply()
+                    startActivity(next)
+                    pending.edit().clear().apply()
                 }
             }
         }
