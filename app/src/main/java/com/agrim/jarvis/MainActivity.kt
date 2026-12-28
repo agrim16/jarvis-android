@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
                             val spoken = intent?.getStringExtra(AssistantService.EXTRA_COMMAND).orEmpty()
                             transcript = spoken
                             result = CommandEngine.execute(this@MainActivity, spoken)
+                            getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().remove("pending_command").apply()
                         }
                     }
                     val filter = IntentFilter(AssistantService.ACTION_COMMAND)
@@ -68,6 +69,12 @@ class MainActivity : ComponentActivity() {
                     } else {
                         @Suppress("DEPRECATION")
                         registerReceiver(receiver, filter)
+                    }
+                    val pending = getSharedPreferences("jarvis_state", MODE_PRIVATE).getString("pending_command", null)
+                    if (!pending.isNullOrBlank()) {
+                        transcript = pending
+                        result = CommandEngine.execute(this@MainActivity, pending)
+                        getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().remove("pending_command").apply()
                     }
                     onDispose { unregisterReceiver(receiver) }
                 }
