@@ -129,10 +129,13 @@ class MainActivity : ComponentActivity() {
                         override fun onReceive(context: Context?, intent: Intent?) {
                             val spoken = intent?.getStringExtra(AssistantService.EXTRA_COMMAND).orEmpty()
                             wakeText = spoken
-                            handleInput(spoken)
+                            if (intent?.action == AssistantService.ACTION_COMMAND) handleInput(spoken)
                         }
                     }
-                    val filter = IntentFilter(AssistantService.ACTION_COMMAND)
+                    val filter = IntentFilter().apply {
+                        addAction(AssistantService.ACTION_COMMAND)
+                        addAction(AssistantService.ACTION_PARTIAL)
+                    }
                     if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
                     else {
                         @Suppress("DEPRECATION")
