@@ -29,7 +29,7 @@ object CommandEngine {
             return CommandResult("Calculation complete", "$text = ${DecimalFormat("0.########").format(value)}")
         }
 
-        val appName = Regex("(?i)^(?:please\\s+)?(?:open|launch|start|bring up|pull up|show me)\\s+(.+)$").find(text)?.groupValues?.get(1)?.removePrefix("my ")
+        val appName = Regex("(?i)^(?:please\\s+)?(?:open|launch|start|bring up|pull up|show me)\\s+(.+)$").find(text)?.groupValues?.get(1)?.replace(Regex("(?i)^my\\s+"), "")
         if (appName != null) {
             val pm = context.packageManager
             val target = pm.getInstalledApplications(0).firstOrNull {
