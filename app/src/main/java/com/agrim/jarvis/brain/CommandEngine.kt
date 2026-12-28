@@ -29,7 +29,7 @@ object CommandEngine {
             return CommandResult("Calculation complete", "$text = ${DecimalFormat("0.########").format(value)}")
         }
 
-        val appName = Regex("(?i)^(?:please\\s+)?(?:open|launch|start)\\s+(.+)$").find(text)?.groupValues?.get(1)
+        val appName = Regex("(?i)^(?:please\\s+)?(?:open|launch|start|bring up|pull up|show me)\\s+(.+)$").find(text)?.groupValues?.get(1)?.removePrefix("my ")
         if (appName != null) {
             val pm = context.packageManager
             val target = pm.getInstalledApplications(0).firstOrNull {
@@ -51,16 +51,9 @@ object CommandEngine {
         if (message != null) {
             val person = message.groupValues[1].trim()
             val body = message.groupValues[2].trim()
-            val send = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("sms_body", body)
-            }
-            return try {
-                context.startActivity(send)
-                CommandResult("Message draft ready", "Messaging opened. Choose $person, review the message, then send it.")
-            } catch (_: Exception) {
-                CommandResult("Couldn’t open messages", "No compatible messaging app was found.", false)
-            }
+            context.getSharedPreferences("jarvis_pending", Context.MODE_PRIVATE).edit()
+                .putString("recipient", person).putString("body", body).apply()
+            return CommandResult("Choose contact", "Select $person. JARVIS will prepare the message for you to review before sending.")
         }
         val note = Regex("(?i)^(?:take a note|note|remember this)\\s*[:,-]?\\s*(.+)$").find(text)
         if (note != null) {
