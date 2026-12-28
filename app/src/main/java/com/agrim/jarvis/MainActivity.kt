@@ -421,7 +421,7 @@ private fun SettingsDialog(
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("jarvis_settings", Context.MODE_PRIVATE) }
     var endpoint by remember { mutableStateOf(prefs.getString("ai_endpoint", "https://openrouter.ai/api/v1") ?: "") }
-    var model by remember { mutableStateOf(prefs.getString("ai_model", "openrouter/free") ?: "openrouter/free") }
+    var model by remember { mutableStateOf(prefs.getString("ai_model", null)?.takeIf { it.isNotBlank() } ?: "openrouter/free") }
     var key by remember { mutableStateOf(SecureStore.get(context, "api_key")) }
     var voice by remember { mutableStateOf(prefs.getBoolean("voice_reply", true)) }
     AlertDialog(
