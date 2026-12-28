@@ -63,7 +63,7 @@ object CommandEngine {
             val person = message.groupValues[1].trim()
             val body = message.groupValues[2].trim()
             context.getSharedPreferences("jarvis_pending", Context.MODE_PRIVATE).edit()
-                .putString("recipient", person).putString("body", body).apply()
+                .putString("recipient", person).putString("body", body).putString("action", "message").apply()
             return CommandResult("Choose contact", "Select $person. JARVIS will prepare the message for you to review before sending.")
         }
         val note = Regex("(?i)^(?:take a note|note|remember this)\\s*[:,-]?\\s*(.+)$").find(text)
@@ -146,10 +146,12 @@ object CommandEngine {
             return launchIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "Opening website", address)
         }
 
-        val dial = Regex("(?i)^(?:call|dial)\\s+(.+)$").find(text)
+        val dial = Regex("(?i)^(?:call|dial)\\s+(?:my\\s+)?(.+)$").find(text)
         if (dial != null) {
-            val intent = Intent(Intent.ACTION_DIAL).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-            return launchIntent(context, intent, "Phone ready", "Choose ${dial.groupValues[1]} in your dialler. No call has been placed.")
+            val person = dial.groupValues[1].trim()
+            context.getSharedPreferences("jarvis_pending", Context.MODE_PRIVATE).edit()
+                .putString("recipient", person).putString("action", "call").apply()
+            return CommandResult("Choose contact", "Select $person. JARVIS will open the dialler with the number ready; you decide whether to call.")
         }
 
         if (text.equals("open camera", true) || text.equals("launch camera", true)) {
