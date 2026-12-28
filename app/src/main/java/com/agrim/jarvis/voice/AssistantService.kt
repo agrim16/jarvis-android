@@ -89,7 +89,10 @@ class AssistantService : Service(), RecognitionListener {
                 bringUpAssistant(heard)
                 if (remainder.isNotBlank()) {
                     sendCommand(remainder)
-                    waitingForCommand = false
+                    waitingForCommand = true
+                    handler.removeCallbacks(conversationTimeout)
+                    handler.postDelayed(conversationTimeout, 15_000)
+                    updateNotification("Ready for a follow-up command")
                 } else {
                     waitingForCommand = true
                     updateNotification("JARVIS active — say your command")
