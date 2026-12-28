@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
             if (ttsReady) tts?.language = Locale.getDefault()
         }
         wakeTextState.value = intent.getStringExtra(AssistantService.EXTRA_WAKE_TEXT).orEmpty()
+        activeState.value = getSharedPreferences("jarvis_state", MODE_PRIVATE).getBoolean("voice_active", false)
         setContent {
             JarvisTheme {
                 val messages = remember {
@@ -209,6 +210,11 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        activeState.value = getSharedPreferences("jarvis_state", MODE_PRIVATE).getBoolean("voice_active", false)
     }
 
     override fun onNewIntent(intent: Intent) {
