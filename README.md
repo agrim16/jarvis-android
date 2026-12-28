@@ -20,7 +20,7 @@ Open JARVIS → Settings and provide:
 The app calls the OpenAI-compatible `/chat/completions` endpoint. Model availability and provider pricing can change; check your provider before use. No API key is bundled in the APK.
 
 ## Voice and Android restrictions
-Start voice mode while JARVIS is visible and grant microphone permission. Android requires an ongoing microphone foreground-service notification. Android 10+ restricts apps from launching activities from the background; JARVIS attempts to bring up its UI on wake and also posts a notification to open it. Screen-off/locked behavior depends on Android and device settings. Samsung battery optimization may need to be set to Unrestricted.
+Start voice mode while JARVIS is visible and grant microphone permission. Android requires an ongoing microphone foreground-service notification. Android 10+ restricts apps from launching activities from the background; JARVIS attempts to bring up its UI on wake, can show an optional floating wake panel when the user grants overlay permission, and also posts a notification to open it. Screen-off/locked behavior depends on Android and device settings. Samsung battery optimization may need to be set to Unrestricted.
 
 The Android speech-recognition provider controls recognition quality and offline availability. This version uses the system recognizer; it is not a custom low-power DSP hotword engine. Continuous hotword availability is therefore subject to the provider's session behavior and Android power management.
 
