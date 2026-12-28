@@ -132,6 +132,7 @@ class AssistantService : Service(), RecognitionListener {
     }
 
     private fun sendCommand(command: String) {
+        getSharedPreferences("jarvis_state", MODE_PRIVATE).edit().putString("pending_command", command).apply()
         sendBroadcast(Intent(ACTION_COMMAND).setPackage(packageName).putExtra(EXTRA_COMMAND, command))
     }
 
