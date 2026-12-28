@@ -24,6 +24,26 @@ object CommandEngine {
             return CommandResult("WhatsApp inbox", WhatsAppInbox.read(context, sender))
         }
 
+        // WhatsApp compose commands must be parsed before the generic app-launch matcher.
+        // The selected contact is opened in WhatsApp with a prefilled draft; the user sends it.
+        val whatsappMessage = Regex(
+            "(?i)^(?:please\\s+)?(?:open\\s+)?whatsapp(?:\\s+and)?\\s+(?:message|text|send)(?:\\s+to)?\\s+(.+?)\\s+(?:saying|that\\s+says|with\\s+message)\\s+(.+)$"
+        ).find(text) ?: Regex(
+            "(?i)^(?:please\\s+)?(?:open\\s+)?whatsapp(?:\\s+and)?\\s+(?:message|text|send)(?:\\s+to)?\\s+(\\S+)\\s+(.+)$"
+        ).find(text) ?: Regex(
+            "(?i)^(?:message|text|send)\\s+(.+?)\\s+on\\s+whatsapp(?:\\s+saying)?\\s+(.+)$"
+        ).find(text)
+        if (whatsappMessage != null) {
+            val person = whatsappMessage.groupValues[1].trim()
+            val body = whatsappMessage.groupValues[2].trim()
+            context.getSharedPreferences("jarvis_pending", Context.MODE_PRIVATE).edit()
+                .putString("recipient", person).putString("body", body).putString("action", "whatsapp").apply()
+            return CommandResult(
+                "Choose WhatsApp contact",
+                "Select $person. WhatsApp will open with your message ready for you to review and send."
+            )
+        }
+
         val chainSeparator = Regex("(?i),?\\s+(?:and then|then|after that)\\s+|,\\s*(?=(?:do|calculate|compute|what is|open|launch|start|set|create|take a note|search|google|navigate)\\b)|\\s+and\\s+(?=(?:do|calculate|compute|what is|open|launch|start|set|create|take a note|search|google|navigate)\\b)")
         val actions = text.split(chainSeparator).map { it.trim() }.filter { it.isNotBlank() }
         if (actions.size > 1) {
